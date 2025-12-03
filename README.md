@@ -27,9 +27,6 @@ Automated Attendance Management System
 ✅ Smart duplicate prevention + fully responsive dark-themed design​
 
 📸 Screenshots
-Add your app screenshots here using GitHub Issues method:
-`![Screenshot](https://user-images.githubusercontent.com/194541195/123456
-
 text
 [Dashboard](screenshots/Screenshot.png)
 
