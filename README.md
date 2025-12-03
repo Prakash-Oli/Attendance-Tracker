@@ -20,4 +20,4 @@
 
 **Perfect for:** Computer Programming portfolios, diploma projects, full-stack developer resumes. Built with Python, Tkinter, SQLite - **runs anywhere instantly!** 🚀
 
-[![GitHub Repo stars](https://img.shields.io/github/stars/Prakash-Oli/)]
+`[![GitHub Repo stars](https://img.shields.io/github/stars/Prakash-Oli?logo=github&logoColor[1][7]`
