@@ -6,9 +6,7 @@
 [![License-MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Made with Love](https://img.shields.io/badge/Made%20with-Python-red.svg)](https://www.python.org/)
 
-![Demo](PyAttendanceLite/Automated Attendance Management System/screenshot/Screenshot.png)
-*📸 **ADD YOUR SCREENSHOT HERE** `PyAttendanceLite/Automated Attendance Management System/screenshot/Screenshot.png`*
-
+![Demo](https://raw.githubusercontent.com/Prakash-Oli/Automated Attendance Management System/main/screenshot/Screenshot.png)
 </div>
 
 **Automated Attendance Management System** is a production-ready Python/Tkinter desktop application that streamlines student attendance tracking with a modern dark-themed UI.
