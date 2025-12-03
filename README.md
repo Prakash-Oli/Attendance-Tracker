@@ -28,6 +28,7 @@ Automated Attendance Management System
 
 📸 Screenshots
 Add your app screenshots here using GitHub Issues method:
+`![Screenshot](https://user-images.githubusercontent.com/194541195/123456
 
 text
 ![Dashboard](https://user-images.githubusercontent.com/12345678/194541195.png)
