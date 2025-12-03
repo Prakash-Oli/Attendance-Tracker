@@ -6,7 +6,7 @@
 [![License-MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Made with Love](https://img.shields.io/badge/Made%20with-Python-red.svg)](https://www.python.org/)
 
-![Demo](https://raw.githubusercontent.com/Prakash-Oli/Automated-Attendance-Management-System/Automated Attendance Management System/main/screenshot/Screenshot.png)
+![Demo](https://raw.githubusercontent.com/Prakash-Oli/Automated-Attendance-Management-System/main/Automated%20Attendance%20Management%20System/screenshot/Screenshot.png)
 
 </div>
 
