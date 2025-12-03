@@ -8,6 +8,7 @@
 
 ![Demo](https://raw.githubusercontent.com/Prakash-Oli/Automated-Attendance-Management-System/main/screenshot/Screenshot.png?raw=true)
 
+
 </div>
 
 **Automated Attendance Management System** is a production-ready Python/Tkinter desktop application that streamlines student attendance tracking with a modern dark-themed UI.
