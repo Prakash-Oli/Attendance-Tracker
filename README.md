@@ -20,5 +20,4 @@
 
 **Perfect for:** Computer Programming portfolios, diploma projects, full-stack developer resumes. Built with Python, Tkinter, SQLite - **runs anywhere instantly!** 🚀
 
-[![GitHub Repo stars](https://img.shields.io/github/stars/Prakash-Oli/attendance-system?style=social)][(https://github.com/Prakash-Oli/Automated-Attendance-Management-System)](https://github.com/Prakash-Oli/Automated-Attendance-Management-System.git)
-
+[![GitHub Repo stars](https://img.shields.io/github/stars/Prakash-Oli/Automated-Attendance-Management-System?style=social)]
