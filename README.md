@@ -24,13 +24,7 @@ Automated Attendance Management System
 
 ✅ Pre-loaded students: Suraj Bohara, Roshan Saud, Abhishek Dulal, Govind Chaudhary, Prakash Oli
 
-✅ Smart duplicate prevention + fully responsive dark-themed design​
-
-📸 Screenshots
-text
-[Dashboard](screenshots/Screenshot.png)
-
-(Upload via Issues for permanent hosting)​
+✅ Smart duplicate prevention + fully responsive dark-themed design​​
 
 🚀 Quick Start
 Clone/Download the repository
@@ -46,19 +40,16 @@ python main.py
 Tech Stack: Python | Tkinter | SQLite ​
 
 📊 Live Demo
-[Add GIF/screenshot of analytics dashboard here]​
-
-💼 Why This Project?
-Portfolio-ready: Clean, professional desktop app
+​
 
 Production features: Export, analytics, error-proof UI
 
 Instant deployment: Single Python file, no dependencies hell
 
-Diploma showcase: Demonstrates full-stack skills (UI + DB + Reports)​
+Demonstrates full-stack skills (UI + DB + Reports)​
 
 📄 License
 MIT License - feel free to use in your portfolio!​
 
-Built with ❤️ for computer programming students​
+Built with ❤️ @Prakash-Oli​
 
