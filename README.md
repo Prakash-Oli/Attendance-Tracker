@@ -8,18 +8,8 @@
 
 </div>
 
-<div align="center">
-
-**📹 CLICK HERE FOR DEMO VIDEOS (25MB ZIP)**  
-[**demo-videos.zip**](./demo-videos.zip)  
-_<sup>304MB HD → 22MB compressed • Full CRUD + Search demos</sup>_
-
-</div>
-
 **Automated Attendance Management System** is a production-ready Python/Tkinter desktop application that streamlines student attendance tracking with a modern dark-themed UI.
-
-Automated Attendance Management System
-[![GitHub Repo stars](https://img.shields.io/github/stars/Prakash-Oli?style=flat&logo=githubAutomated Attendance Management System is a production-ready Python/Tkinter desktop application that streamlines student attendance tracking with a modern dark-themed UI. Built for instant deployment with zero setup, it features live analytics and professional report exports. 🚀​
+Automated Attendance Management System is a production-ready Python/Tkinter desktop application that streamlines student attendance tracking with a modern dark-themed UI. Built for instant deployment with zero setup, it features live analytics and professional report exports. 🚀​
 
 ✨ Key Features
 ✅ PRESENT/ABSENT/LATE buttons with multi-select checkboxes
@@ -48,7 +38,13 @@ python main.py
 Tech Stack: Python | Tkinter | SQLite ​
 
 📊 Live Demo
-​
+<div align="center">
+
+**📹 CLICK HERE FOR DEMO VIDEOS (25MB ZIP)**  
+[**demo-videos.zip**](./demo-videos.zip)  
+_<sup>304MB HD → 22MB compressed • Full CRUD + Search demos</sup>_
+
+</div>​
 
 Production features: Export, analytics, error-proof UI
 
