@@ -8,6 +8,14 @@
 
 </div>
 
+<div align="center">
+
+**📹 CLICK HERE FOR DEMO VIDEOS (25MB ZIP)**  
+[**demo-videos.zip**](./demo-videos.zip)  
+_<sup>304MB HD → 22MB compressed • Full CRUD + Search demos</sup>_
+
+</div>
+
 **Automated Attendance Management System** is a production-ready Python/Tkinter desktop application that streamlines student attendance tracking with a modern dark-themed UI.
 
 Automated Attendance Management System
