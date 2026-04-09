@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🎓 Automated Attendance Management System
+# 🎓 Attendance Tracker
 
 [![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![Tkinter](https://img.shields.io/badge/Tkinter-4D4D4D?style=for-the-badge&logo=python&logoColor=white)](https://docs.python.org/3/library/tkinter.html)
@@ -16,7 +16,7 @@
 
 ## 📌 Overview
 
-**Automated Attendance Management System** is a robust Python/Tkinter application built for instant deployment. It eliminates manual record-keeping by providing a smart, error-proof interface with real-time database management. Perfect for educators and administrators, it features live analytics, smart duplicate prevention, and professional report exports. 🚀
+**Attendance Tracker** is a robust Python/Tkinter application built for instant deployment. It eliminates manual record-keeping by providing a smart, error-proof interface with real-time database management. Perfect for educators and administrators, it features live analytics, smart duplicate prevention, and professional report exports. 🚀
 
 ## 📊 Live Demo
 
@@ -48,8 +48,8 @@ Ensure you have **Python 3.8+** installed on your system.
 ### Option 1: Running the Application directly (If exported to `main.py`)
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com/Prakash-Oli/Automated-Attendance-Management-System.git
-   cd Automated-Attendance-Management-System
+   git clone https://github.com/Prakash-Oli/Attendance-Tracker.git
+   cd Attendance-Tracker
    ```
 2. **Install dependencies:**
    This project relies on `tkcalendar` for UI calendar widgets.
@@ -66,7 +66,7 @@ Ensure you have **Python 3.8+** installed on your system.
 You can also run the application interactively:
 1. Open the `.ipynb` file in your editor or start Jupyter:
    ```bash
-   jupyter notebook "Automated Attendance Management System.ipynb"
+   jupyter notebook "Attendance-Tracker.ipynb"
    ```
 2. Execute all the cells inside the notebook to launch the UI.
 
