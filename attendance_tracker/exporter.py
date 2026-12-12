@@ -103,6 +103,7 @@ def export_attendance_pdf(
     *,
     title: str = "Attendance Tracker Report",
     analytics: AnalyticsSummary | None = None,
+    subject_breakdown: Iterable[SubjectStat] | None = None,
 ) -> int:
     """Export attendance records into a clean, multi-page PDF 1.4 report."""
     path = Path(file_path)
@@ -142,7 +143,15 @@ def export_attendance_pdf(
             )
             lines.append("0.15 0.18 0.25 rg")
             lines.append(f"BT /F2 9 Tf 36 {y_cursor} Td ({_escape_pdf_text(summary_line)}) Tj ET")
-            y_cursor -= 22
+            y_cursor -= 18
+
+        if page_idx == 1 and subject_breakdown:
+            subj_parts = [f"{s.subject}: {s.attendance_rate:.0f}%" for s in list(subject_breakdown)[:4]]
+            if subj_parts:
+                subj_line = "Subjects  |  " + "   ".join(subj_parts)
+                lines.append("0.28 0.34 0.44 rg")
+                lines.append(f"BT /F1 8 Tf 36 {y_cursor} Td ({_escape_pdf_text(subj_line)}) Tj ET")
+                y_cursor -= 16
 
         # Table header
         lines.append("0.93 0.95 0.98 rg")
