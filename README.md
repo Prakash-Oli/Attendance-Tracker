@@ -2,85 +2,80 @@
 
 # 🎓 Attendance Tracker
 
-[![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![Tkinter](https://img.shields.io/badge/Tkinter-4D4D4D?style=for-the-badge&logo=python&logoColor=white)](https://docs.python.org/3/library/tkinter.html)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Tkinter](https://img.shields.io/badge/Tkinter-Zero--Deps-4D4D4D?style=for-the-badge&logo=python&logoColor=white)](https://docs.python.org/3/library/tkinter.html)
 [![SQLite](https://img.shields.io/badge/SQLite-07405E?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
 [![License-MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Made with Love](https://img.shields.io/badge/Made%20with-Python-red.svg)](https://www.python.org/)
 
-**A production-ready desktop application that streamlines student attendance tracking with a modern dark-themed UI.**
+**A zero-dependency Python desktop application for student attendance tracking, live analytics, and CSV/PDF reporting backed by SQLite.**
 
 </div>
 
 ---
-
-## 📌 Overview
-
-**Attendance Tracker** is a robust Python/Tkinter application built for instant deployment. It eliminates manual record-keeping by providing a smart, error-proof interface with real-time database management. Perfect for educators and administrators, it features live analytics, smart duplicate prevention, and professional report exports. 🚀
-
-## 📊 Live Demo
-
-<div align="center">
-
-**📹 [CLICK HERE FOR DEMO VIDEOS (25MB ZIP)](./demo-videos.zip)**  
-*304MB HD → 22MB compressed • Full CRUD + Search demos*
-</div>
 
 ## ✨ Key Features
 
-- **✅ Efficient Attendance Tracking**: `PRESENT`, `ABSENT`, and `LATE` buttons with multi-select checkboxes for batch operations.
-- **✅ Zero-Setup Database**: Built-in SQLite database that auto-creates tables and handles records locally with zero configuration required.
-- **✅ Live Analytics Dashboard**: Real-time visual metrics showing Present/Absent/Late (P%/A%/L%) percentages and statistics.
-- **✅ Professional Exports**: Instant generation of CSV and PDF reports for professional-grade record keeping.
-- **✅ Seamless Data Import**: Pre-loaded student sample data with a flexible text file (`student.txt`) import mechanism.
-- **✅ Modern Aesthetics**: Fully responsive dark-themed UI designed for clarity and reduced eye strain.
+- **Zero-Dependency Runtime**: Runs directly on Python's standard library (`tkinter`, `sqlite3`, `csv`, `calendar`) — no `pip install` required.
+- **Duplicate-Safe SQLite Persistence**: Enforces `UNIQUE(date, subject, roll_no)` with `ON CONFLICT DO UPDATE` upserts and foreign-key cascades, pre-loading saved statuses when switching dates or subjects.
+- **Live Analytics KPI Cards**: Real-time Present %, Absent %, Late %, session count, and per-student attendance percentage breakdown.
+- **Batch Marking & Live Search**: Filter rosters in real time, select all or individual students, and batch-mark `PRESENT`, `ABSENT`, or `LATE`.
+- **Built-In Calendar Date Picker**: Dark-themed calendar popup alongside `YYYY-MM-DD` date inputs.
+- **CSV & Native PDF 1.4 Exports**: Export filtered reports to UTF-8 CSV or formatted, paginated multi-page PDF reports.
+- **Automated Test Suite**: Verified with `pytest` across database operations, analytics, CSV/PDF exports, and Tkinter UI smoke workflows.
 
-## 🛠️ Tech Stack
-
-- **Frontend**: Python `Tkinter`, `tkcalendar`
-- **Database**: SQLite3 (Local, Serverless)
-- **Data Export**: Built-in CSV & PDF libraries
+---
 
 ## 🚀 Quick Start
 
-Ensure you have **Python 3.8+** installed on your system.
+Ensure **Python 3.10+** is installed.
 
-### Option 1: Running the Application directly (If exported to `main.py`)
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/Prakash-Oli/Attendance-Tracker.git
-   cd Attendance-Tracker
-   ```
-2. **Install dependencies:**
-   This project relies on `tkcalendar` for UI calendar widgets.
-   ```bash
-   pip install tkcalendar
-   ```
-3. **Run the script:**
-   The database will auto-initialize on the first run.
-   ```bash
-   python main.py
-   ```
+```bash
+git clone https://github.com/Prakash-Oli/Attendance-Tracker.git
+cd Attendance-Tracker
+python main.py
+```
 
-### Option 2: Running via Jupyter Notebook
-You can also run the application interactively:
-1. Open the `.ipynb` file in your editor or start Jupyter:
-   ```bash
-   jupyter notebook "Attendance-Tracker.ipynb"
-   ```
-2. Execute all the cells inside the notebook to launch the UI.
+On first launch, `attendance_system.db` initializes automatically and imports the sample roster from `student.txt` (116 students).
 
-## 💡 Why This Project?
+Optional CLI flags:
 
-- **Production Features**: Focuses on stability, featuring CSV exports, live filtering, and an error-proof UI.
-- **Zero-Dependency Deployment Philosophy**: No complex setup network configuration—it "just works" right out of the box locally.
-- **Full-Stack Desktop Competency**: Demonstrates proficiency in weaving together UI components, state management, and relational database logic (SQLite) within a single robust application loop.
+```bash
+python main.py --db ./custom.db --students ./student.txt
+```
 
 ---
+
+## 🧪 Running Tests
+
+```bash
+python -m pytest
+```
+
+---
+
+## 📁 Project Structure
+
+```text
+Attendance-Tracker/
+├── main.py                                    # CLI / GUI entrypoint
+├── pyproject.toml                             # Project metadata & pytest configuration
+├── student.txt                                # Sample 116-student roster
+├── attendance_tracker/
+│   ├── __init__.py
+│   ├── models.py                              # Dataclasses & status definitions
+│   ├── database.py                            # SQLite schema, CRUD, upsert & analytics
+│   ├── exporter.py                            # CSV & zero-dependency PDF 1.4 exporters
+│   └── ui.py                                  # Dark-themed Tkinter desktop interface
+├── tests/
+│   ├── test_database.py                       # Database, upsert & analytics tests
+│   ├── test_exporter.py                       # CSV & multipage PDF export tests
+│   └── test_ui_smoke.py                       # Tkinter UI integration smoke test
+├── Automated Attendance Management System.ipynb
+└── LICENSE
+```
+
+---
+
 ## 📄 License
 
-This project is licensed under the [MIT License](LICENSE).
-
-<div align="center">
-Built with ❤️ by Prakash Oli
-</div>
+Licensed under the [MIT License](LICENSE). Built by [Prakash Oli](https://github.com/Prakash-Oli).
