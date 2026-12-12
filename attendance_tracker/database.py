@@ -15,6 +15,7 @@ from .models import (
     RosterEntry,
     Student,
     StudentStat,
+    SubjectStat,
 )
 
 VALID_STATUSES = {status.value for status in AttendanceStatus}
@@ -445,3 +446,47 @@ class AttendanceDatabase:
             late_pct=round((late_count / denom) * 100, 1) if total_records else 0.0,
             student_stats=student_stats,
         )
+
+    def get_subject_breakdown(self) -> list[SubjectStat]:
+        """Return aggregated attendance statistics grouped by subject."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT
+                    subject,
+                    COALESCE(SUM(CASE WHEN status = 'PRESENT' THEN 1 ELSE 0 END), 0) AS present_cnt,
+                    COALESCE(SUM(CASE WHEN status = 'ABSENT' THEN 1 ELSE 0 END), 0) AS absent_cnt,
+                    COALESCE(SUM(CASE WHEN status = 'LATE' THEN 1 ELSE 0 END), 0) AS late_cnt,
+                    COUNT(*) AS total_cnt
+                FROM attendance
+                GROUP BY subject
+                ORDER BY subject ASC
+                """
+            ).fetchall()
+
+        result: list[SubjectStat] = []
+        for r in rows:
+            total = int(r["total_cnt"])
+            present = int(r["present_cnt"])
+            late = int(r["late_cnt"])
+            rate = round(((present + late) / total) * 100, 1) if total > 0 else 0.0
+            result.append(
+                SubjectStat(
+                    subject=str(r["subject"]),
+                    present=present,
+                    absent=int(r["absent_cnt"]),
+                    late=late,
+                    total=total,
+                    attendance_rate=rate,
+                )
+            )
+        return result
+
+    def get_at_risk_students(self, threshold: float = 75.0) -> list[StudentStat]:
+        """Return students whose attendance rate is strictly below threshold."""
+        summary = self.get_analytics()
+        return [
+            stat
+            for stat in summary.student_stats
+            if stat.total > 0 and stat.attendance_rate < threshold
+        ]

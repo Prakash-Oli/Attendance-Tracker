@@ -65,6 +65,16 @@ class StudentStat:
 
 
 @dataclass(frozen=True, slots=True)
+class SubjectStat:
+    subject: str
+    present: int
+    absent: int
+    late: int
+    total: int
+    attendance_rate: float
+
+
+@dataclass(frozen=True, slots=True)
 class AnalyticsSummary:
     total_students: int
     total_records: int
