@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import csv
-from datetime import datetime
+from dataclasses import asdict
+from datetime import datetime, timezone
+import json
 from pathlib import Path
 from typing import Iterable
 
-from .models import AnalyticsSummary, AttendanceRecord
+from .models import AnalyticsSummary, AttendanceRecord, SubjectStat
 
 
 def export_attendance_csv(
@@ -180,4 +182,35 @@ def export_attendance_pdf(
 
     pdf_bytes = _build_pdf_bytes(page_streams)
     path.write_bytes(pdf_bytes)
+    return len(rows)
+
+
+def export_attendance_json(
+    file_path: str | Path,
+    records: Iterable[AttendanceRecord],
+    *,
+    analytics: AnalyticsSummary | None = None,
+) -> int:
+    """Export attendance records and optional analytics summary to JSON."""
+    path = Path(file_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = list(records)
+
+    payload: dict[str, object] = {
+        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "count": len(rows),
+        "records": [asdict(rec) for rec in rows],
+    }
+
+    if analytics is not None:
+        payload["analytics"] = {
+            "total_students": analytics.total_students,
+            "total_records": analytics.total_records,
+            "session_count": analytics.session_count,
+            "present_pct": analytics.present_pct,
+            "absent_pct": analytics.absent_pct,
+            "late_pct": analytics.late_pct,
+        }
+
+    path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     return len(rows)
