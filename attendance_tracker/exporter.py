@@ -23,9 +23,9 @@ def export_attendance_csv(
 
     with path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
-        writer.writerow(["Date", "Subject", "Roll No", "Student Name", "Status"])
+        writer.writerow(["Date", "Subject", "Roll No", "Student Name", "Status", "Notes"])
         for rec in rows:
-            writer.writerow([rec.date, rec.subject, rec.roll_no, rec.student_name, rec.status])
+            writer.writerow([rec.date, rec.subject, rec.roll_no, rec.student_name, rec.status, rec.notes])
 
     return len(rows)
 
