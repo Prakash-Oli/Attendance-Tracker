@@ -83,3 +83,50 @@ def test_analytics_calculates_rates_and_per_student_breakdown(tmp_path: Path) ->
     bob_stat = next(s for s in summary.student_stats if s.roll_no == 2)
     assert alice_stat.attendance_rate == 100.0
     assert bob_stat.attendance_rate == 50.0
+
+
+def test_subjects_management_and_notes_persistence(tmp_path: Path) -> None:
+    db = AttendanceDatabase(tmp_path / "test.db")
+    subjects = db.list_subjects()
+    assert "Mathematics" in subjects
+
+    db.add_subject("Data Structures")
+    assert "Data Structures" in db.list_subjects()
+    assert db.delete_subject("Data Structures") is True
+
+    db.add_student(1, "Rita Lama")
+    db.save_attendance_batch(
+        "2026-12-11",
+        "Mathematics",
+        [(1, "LATE", "School bus delayed")],
+    )
+
+    roster = db.get_session_roster("2026-12-11", "Mathematics")
+    assert roster[0].notes == "School bus delayed"
+
+    records = db.query_records(roll_no=1)
+    assert records[0].notes == "School bus delayed"
+
+
+def test_backup_integrity_subject_breakdown_and_at_risk(tmp_path: Path) -> None:
+    db = AttendanceDatabase(tmp_path / "source.db")
+    db.add_student(1, "High Attendance")
+    db.add_student(2, "Low Attendance")
+
+    db.save_attendance_batch("2026-12-10", "Physics", [(1, "PRESENT"), (2, "ABSENT")])
+    db.save_attendance_batch("2026-12-11", "Physics", [(1, "PRESENT"), (2, "ABSENT")])
+
+    assert db.check_integrity() is True
+    backup_file = db.backup_to(tmp_path / "backups" / "snapshot.db")
+    assert backup_file.exists()
+
+    restored = AttendanceDatabase(backup_file)
+    assert restored.count_students() == 2
+
+    breakdown = db.get_subject_breakdown()
+    assert len(breakdown) == 1
+    assert breakdown[0].subject == "Physics"
+    assert breakdown[0].attendance_rate == 50.0
+
+    at_risk = db.get_at_risk_students(threshold=75.0)
+    assert [s.roll_no for s in at_risk] == [2]
