@@ -40,6 +40,7 @@ class RosterEntry:
     roll_no: int
     name: str
     status: str | None = None
+    notes: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,6 +50,7 @@ class AttendanceRecord:
     roll_no: int
     student_name: str
     status: str
+    notes: str = ""
 
 
 @dataclass(frozen=True, slots=True)

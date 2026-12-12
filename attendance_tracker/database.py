@@ -56,12 +56,21 @@ class AttendanceDatabase:
                     subject TEXT NOT NULL,
                     roll_no INTEGER NOT NULL,
                     status TEXT NOT NULL CHECK(status IN ('PRESENT', 'ABSENT', 'LATE')),
+                    notes TEXT NOT NULL DEFAULT '',
                     updated_at TEXT NOT NULL DEFAULT '',
                     UNIQUE(date, subject, roll_no),
                     FOREIGN KEY(roll_no) REFERENCES students(roll_no) ON DELETE CASCADE
                 )
                 """
             )
+            cols = {
+                str(r["name"])
+                for r in conn.execute("PRAGMA table_info(attendance)").fetchall()
+            }
+            if "notes" not in cols:
+                conn.execute(
+                    "ALTER TABLE attendance ADD COLUMN notes TEXT NOT NULL DEFAULT ''"
+                )
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_attendance_date_subject ON attendance(date, subject)"
             )
@@ -207,7 +216,7 @@ class AttendanceDatabase:
         with self._connect() as conn:
             rows = conn.execute(
                 f"""
-                SELECT s.roll_no, s.name, a.status
+                SELECT s.roll_no, s.name, a.status, COALESCE(a.notes, '') AS notes
                 FROM students s
                 LEFT JOIN attendance a
                     ON a.roll_no = s.roll_no
@@ -224,6 +233,7 @@ class AttendanceDatabase:
                 roll_no=int(r["roll_no"]),
                 name=str(r["name"]),
                 status=str(r["status"]) if r["status"] is not None else None,
+                notes=str(r["notes"]),
             )
             for r in rows
         ]
@@ -232,19 +242,25 @@ class AttendanceDatabase:
         self,
         date_str: str,
         subject: str,
-        records: Iterable[tuple[int, str]],
+        records: Iterable[tuple[int, str] | tuple[int, str, str]],
     ) -> int:
         subject_clean = subject.strip()
         if not date_str or not subject_clean:
             raise ValueError("Date and subject are required.")
 
         now = _utc_now_iso()
-        normalized: list[tuple[str, str, int, str, str]] = []
-        for roll_no, raw_status in records:
+        normalized: list[tuple[str, str, int, str, str, str]] = []
+        for item in records:
+            if len(item) == 3:
+                roll_no, raw_status, raw_notes = item
+            else:
+                roll_no, raw_status = item
+                raw_notes = ""
             status = str(raw_status).strip().upper()
             if status not in VALID_STATUSES:
                 raise ValueError(f"Invalid attendance status: {raw_status!r}")
-            normalized.append((date_str, subject_clean, int(roll_no), status, now))
+            notes = str(raw_notes or "").strip()
+            normalized.append((date_str, subject_clean, int(roll_no), status, notes, now))
 
         if not normalized:
             return 0
@@ -252,10 +268,11 @@ class AttendanceDatabase:
         with self._connect() as conn:
             conn.executemany(
                 """
-                INSERT INTO attendance (date, subject, roll_no, status, updated_at)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO attendance (date, subject, roll_no, status, notes, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?)
                 ON CONFLICT(date, subject, roll_no) DO UPDATE SET
                     status = excluded.status,
+                    notes = excluded.notes,
                     updated_at = excluded.updated_at
                 """,
                 normalized,
@@ -295,7 +312,7 @@ class AttendanceDatabase:
         with self._connect() as conn:
             rows = conn.execute(
                 f"""
-                SELECT a.date, a.subject, a.roll_no, s.name AS student_name, a.status
+                SELECT a.date, a.subject, a.roll_no, s.name AS student_name, a.status, COALESCE(a.notes, '') AS notes
                 FROM attendance a
                 JOIN students s ON s.roll_no = a.roll_no
                 {where_sql}
@@ -311,6 +328,7 @@ class AttendanceDatabase:
                 roll_no=int(r["roll_no"]),
                 student_name=str(r["student_name"]),
                 status=str(r["status"]),
+                notes=str(r["notes"]),
             )
             for r in rows
         ]
