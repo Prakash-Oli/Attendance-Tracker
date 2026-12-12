@@ -37,6 +37,21 @@ class AttendanceDatabase:
         conn.execute("PRAGMA foreign_keys = ON")
         return conn
 
+    def check_integrity(self) -> bool:
+        """Verify SQLite database structural integrity."""
+        with self._connect() as conn:
+            row = conn.execute("PRAGMA integrity_check").fetchone()
+            return bool(row and str(row[0]).lower() == "ok")
+
+    def backup_to(self, destination: str | Path) -> Path:
+        """Create a consistent snapshot backup of the SQLite database."""
+        dest_path = Path(destination)
+        dest_path.parent.mkdir(parents=True, exist_ok=True)
+        with self._connect() as source_conn:
+            with sqlite3.connect(dest_path) as dest_conn:
+                source_conn.backup(dest_conn)
+        return dest_path
+
     def init_schema(self) -> None:
         with self._connect() as conn:
             conn.execute(
