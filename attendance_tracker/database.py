@@ -11,6 +11,7 @@ from .models import (
     AnalyticsSummary,
     AttendanceRecord,
     AttendanceStatus,
+    DEFAULT_SUBJECTS,
     RosterEntry,
     Student,
     StudentStat,
@@ -64,6 +65,42 @@ class AttendanceDatabase:
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_attendance_date_subject ON attendance(date, subject)"
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS subjects (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT UNIQUE NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT ''
+                )
+                """
+            )
+            now = _utc_now_iso()
+            for subject_name in DEFAULT_SUBJECTS:
+                conn.execute(
+                    "INSERT OR IGNORE INTO subjects (name, created_at) VALUES (?, ?)",
+                    (subject_name, now),
+                )
+
+    def list_subjects(self) -> list[str]:
+        with self._connect() as conn:
+            rows = conn.execute("SELECT name FROM subjects ORDER BY id ASC").fetchall()
+        return [str(r["name"]) for r in rows]
+
+    def add_subject(self, name: str) -> str:
+        cleaned = name.strip()
+        if not cleaned:
+            raise ValueError("Subject name cannot be empty.")
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT INTO subjects (name, created_at) VALUES (?, ?)",
+                (cleaned, _utc_now_iso()),
+            )
+        return cleaned
+
+    def delete_subject(self, name: str) -> bool:
+        with self._connect() as conn:
+            cur = conn.execute("DELETE FROM subjects WHERE name = ?", (name.strip(),))
+            return cur.rowcount > 0
 
     def import_students_from_file(self, file_path: str | Path) -> dict[str, int]:
         path = Path(file_path)
