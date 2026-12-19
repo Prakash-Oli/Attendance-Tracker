@@ -213,6 +213,7 @@ class AttendanceTrackerApp:
 
         self._configure_styles()
         self._build_layout()
+        self._bind_shortcuts()
         self.load_attendance_roster()
         self.refresh_analytics_cards()
         self.refresh_students_list()
@@ -310,6 +311,19 @@ class AttendanceTrackerApp:
         )
         self.theme_btn.pack(side="left", padx=(10, 0))
 
+        tk.Button(
+            nav,
+            text="Backup DB",
+            command=self.backup_database_dialog,
+            bg=COLORS["card"],
+            fg=COLORS["text"],
+            font=("Segoe UI", 9, "bold"),
+            relief="flat",
+            padx=10,
+            pady=7,
+            cursor="hand2",
+        ).pack(side="left", padx=(6, 0))
+
         # Analytics KPI Strip
         kpi_strip = tk.Frame(self.root, bg=COLORS["bg"])
         kpi_strip.pack(fill="x", padx=20, pady=(14, 10))
@@ -359,6 +373,26 @@ class AttendanceTrackerApp:
 
         self.switch_tab("attendance")
 
+    def _bind_shortcuts(self) -> None:
+        self.root.bind("<Control-s>", lambda _e: self.save_attendance() if self.active_tab == "attendance" else None)
+        self.root.bind("<Control-f>", lambda _e: self._focus_active_search())
+
+    def _focus_active_search(self) -> None:
+        if self.active_tab == "attendance" and hasattr(self, "att_search_entry"):
+            self.att_search_entry.focus_set()
+
+    def backup_database_dialog(self) -> None:
+        filename = filedialog.asksaveasfilename(
+            title="Save SQLite Database Backup",
+            defaultextension=".db",
+            filetypes=[("SQLite Database", "*.db"), ("All Files", "*.*")],
+        )
+        if not filename:
+            return
+        dest = self.db.backup_to(filename)
+        self.status_var.set(f"Database backed up to {dest}")
+        messagebox.showinfo("Backup Complete", f"Saved SQLite backup to:\n{dest}")
+
     def switch_tab(self, name: str) -> None:
         self.active_tab = name
         for key, frame in self.tabs.items():
@@ -406,7 +440,7 @@ class AttendanceTrackerApp:
         tk.Label(controls, text="Filter", font=("Segoe UI", 9, "bold"), fg=COLORS["muted"], bg=COLORS["card"]).pack(side="left", padx=(0, 6))
         self.att_search_var = tk.StringVar()
         self.att_search_var.trace_add("write", lambda *_: self.load_attendance_roster())
-        tk.Entry(
+        self.att_search_entry = tk.Entry(
             controls,
             textvariable=self.att_search_var,
             width=22,
@@ -416,7 +450,8 @@ class AttendanceTrackerApp:
             insertbackground=COLORS["text"],
             relief="flat",
             bd=4,
-        ).pack(side="left")
+        )
+        self.att_search_entry.pack(side="left")
 
         tk.Button(
             controls, text="Save Session", command=self.save_attendance,
