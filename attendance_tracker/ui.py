@@ -431,17 +431,19 @@ class AttendanceTrackerApp:
         table_wrap = tk.Frame(frame, bg=COLORS["card"], padx=6, pady=6)
         table_wrap.pack(fill="both", expand=True)
 
-        cols = ("roll", "selected", "name", "status")
+        cols = ("roll", "selected", "name", "status", "notes")
         self.att_tree = ttk.Treeview(table_wrap, columns=cols, show="headings", selectmode="none")
         self.att_tree.heading("roll", text="Roll No")
         self.att_tree.heading("selected", text="Select")
         self.att_tree.heading("name", text="Student Name")
         self.att_tree.heading("status", text="Status")
+        self.att_tree.heading("notes", text="Notes")
 
-        self.att_tree.column("roll", width=90, anchor="center")
-        self.att_tree.column("selected", width=80, anchor="center")
-        self.att_tree.column("name", width=520, anchor="w")
-        self.att_tree.column("status", width=150, anchor="center")
+        self.att_tree.column("roll", width=80, anchor="center")
+        self.att_tree.column("selected", width=70, anchor="center")
+        self.att_tree.column("name", width=360, anchor="w")
+        self.att_tree.column("status", width=130, anchor="center")
+        self.att_tree.column("notes", width=260, anchor="w")
 
         self.att_tree.tag_configure("PRESENT", foreground=COLORS["present"])
         self.att_tree.tag_configure("ABSENT", foreground=COLORS["absent"])
@@ -453,6 +455,7 @@ class AttendanceTrackerApp:
         scroll.pack(side="right", fill="y")
 
         self.att_tree.bind("<Button-1>", self._on_attendance_click)
+        self.att_tree.bind("<Double-1>", self._on_attendance_double_click)
 
         # Batch Action Bar
         actions = tk.Frame(frame, bg=COLORS["bg"], pady=10)
@@ -464,6 +467,7 @@ class AttendanceTrackerApp:
             ("Mark Present", COLORS["present"], lambda: self.mark_selected(AttendanceStatus.PRESENT.value)),
             ("Mark Absent", COLORS["absent"], lambda: self.mark_selected(AttendanceStatus.ABSENT.value)),
             ("Mark Late", COLORS["late"], lambda: self.mark_selected(AttendanceStatus.LATE.value)),
+            ("Add Note", COLORS["purple"], self.edit_note_for_selected),
         ]
         for label, color, cmd in batch_btns:
             tk.Button(
@@ -521,10 +525,11 @@ class AttendanceTrackerApp:
 
         for entry in roster:
             status = self.pending_statuses.get(entry.roll_no, entry.status) or "UNMARKED"
+            note = self.pending_notes.get(entry.roll_no, entry.notes)
             checked = "[X]" if entry.roll_no in self.selected_rolls else "[ ]"
             tags = (status,) if status in ("PRESENT", "ABSENT", "LATE") else ()
             self.att_tree.insert(
-                "", "end", iid=str(entry.roll_no), values=(entry.roll_no, checked, entry.name, status), tags=tags
+                "", "end", iid=str(entry.roll_no), values=(entry.roll_no, checked, entry.name, status, note), tags=tags
             )
 
         self.status_var.set(f"Loaded {len(roster)} students for {subject} on {date_str}")
@@ -542,6 +547,56 @@ class AttendanceTrackerApp:
         vals = list(self.att_tree.item(row_id, "values"))
         vals[1] = "[X]" if roll_no in self.selected_rolls else "[ ]"
         self.att_tree.item(row_id, values=vals)
+
+    def _on_attendance_double_click(self, event: tk.Event) -> None:
+        row_id = self.att_tree.identify_row(event.y)
+        if row_id:
+            self._open_note_dialog([int(row_id)])
+
+    def edit_note_for_selected(self) -> None:
+        if not self.selected_rolls:
+            messagebox.showinfo("No Selection", "Select at least one student to attach a note.")
+            return
+        self._open_note_dialog(sorted(self.selected_rolls))
+
+    def set_note_for_students(self, roll_nos: list[int], note: str) -> None:
+        cleaned = note.strip()
+        for roll_no in roll_nos:
+            self.pending_notes[roll_no] = cleaned
+            iid = str(roll_no)
+            if self.att_tree.exists(iid):
+                vals = list(self.att_tree.item(iid, "values"))
+                vals[4] = cleaned
+                self.att_tree.item(iid, values=vals)
+        self.status_var.set(f"Updated note for {len(roll_nos)} student(s)")
+
+    def _open_note_dialog(self, roll_nos: list[int]) -> None:
+        dlg = tk.Toplevel(self.root)
+        dlg.title("Attendance Note")
+        dlg.geometry("380x160")
+        dlg.configure(bg=COLORS["surface"])
+        dlg.transient(self.root)
+        dlg.grab_set()
+
+        existing = self.pending_notes.get(roll_nos[0], "")
+        if not existing and self.att_tree.exists(str(roll_nos[0])):
+            existing = str(self.att_tree.item(str(roll_nos[0]), "values")[4])
+        note_var = tk.StringVar(value=existing)
+
+        label_text = f"Note for Roll {roll_nos[0]}" if len(roll_nos) == 1 else f"Note for {len(roll_nos)} selected students"
+        tk.Label(dlg, text=label_text, fg=COLORS["muted"], bg=COLORS["surface"], font=("Segoe UI", 9, "bold")).pack(pady=(16, 4))
+        entry = tk.Entry(dlg, textvariable=note_var, bg=COLORS["card"], fg=COLORS["text"], relief="flat", bd=5, width=36)
+        entry.pack()
+        entry.focus_set()
+
+        def submit() -> None:
+            self.set_note_for_students(roll_nos, note_var.get())
+            dlg.destroy()
+
+        tk.Button(
+            dlg, text="Apply Note", command=submit, bg=COLORS["purple"], fg="white",
+            font=("Segoe UI", 10, "bold"), relief="flat", padx=16, pady=6, cursor="hand2"
+        ).pack(pady=16)
 
     def select_all_visible(self) -> None:
         for row_id in self.att_tree.get_children():
@@ -580,16 +635,18 @@ class AttendanceTrackerApp:
     def save_attendance(self) -> None:
         date_str = self.att_date_picker.get_date_str()
         subject = self.subject_var.get()
-        records: list[tuple[int, str]] = []
+        records: list[tuple[int, str, str]] = []
 
         for row_id in self.att_tree.get_children():
             roll_no = int(row_id)
             vals = self.att_tree.item(row_id, "values")
             status = vals[3] if vals[3] in ("PRESENT", "ABSENT", "LATE") else AttendanceStatus.PRESENT.value
-            records.append((roll_no, status))
+            note = str(vals[4]) if len(vals) > 4 else ""
+            records.append((roll_no, status, note))
 
         count = self.db.save_attendance_batch(date_str, subject, records)
         self.pending_statuses.clear()
+        self.pending_notes.clear()
         self.load_attendance_roster()
         self.refresh_analytics_cards()
         self.status_var.set(f"Saved {count} attendance records for {subject} ({date_str})")
