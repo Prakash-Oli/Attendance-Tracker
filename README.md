@@ -7,7 +7,7 @@
 [![SQLite](https://img.shields.io/badge/SQLite-07405E?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
 [![License-MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**A zero-dependency Python desktop application for student attendance tracking, live analytics, and CSV/PDF reporting backed by SQLite.**
+**A zero-dependency Python desktop & CLI application for student attendance tracking, live analytics, at-risk detection, and CSV/JSON/PDF reporting backed by SQLite.**
 
 </div>
 
@@ -15,13 +15,14 @@
 
 ## ✨ Key Features
 
-- **Zero-Dependency Runtime**: Runs directly on Python's standard library (`tkinter`, `sqlite3`, `csv`, `calendar`) — no `pip install` required.
-- **Duplicate-Safe SQLite Persistence**: Enforces `UNIQUE(date, subject, roll_no)` with `ON CONFLICT DO UPDATE` upserts and foreign-key cascades, pre-loading saved statuses when switching dates or subjects.
-- **Live Analytics KPI Cards**: Real-time Present %, Absent %, Late %, session count, and per-student attendance percentage breakdown.
-- **Batch Marking & Live Search**: Filter rosters in real time, select all or individual students, and batch-mark `PRESENT`, `ABSENT`, or `LATE`.
-- **Built-In Calendar Date Picker**: Dark-themed calendar popup alongside `YYYY-MM-DD` date inputs.
-- **CSV & Native PDF 1.4 Exports**: Export filtered reports to UTF-8 CSV or formatted, paginated multi-page PDF reports.
-- **Automated Test Suite**: Verified with `pytest` across database operations, analytics, CSV/PDF exports, and Tkinter UI smoke workflows.
+- **Zero-Dependency Runtime**: Runs directly on Python's standard library (`tkinter`, `sqlite3`, `csv`, `json`, `calendar`) — no `pip install` required.
+- **Duplicate-Safe SQLite Persistence**: Enforces `UNIQUE(date, subject, roll_no)` with `ON CONFLICT DO UPDATE` upserts, optional per-student notes, custom subject management, and SQLite `.backup()` snapshots.
+- **Live Analytics & At-Risk Tracking**: Real-time Present/Absent/Late % KPI cards, per-student attendance rates, subject breakdowns, and `<75%` at-risk student filtering & highlighting.
+- **Batch Marking, Notes & Shortcuts**: Filter rosters live (`Ctrl+F`), select all or individual students, attach attendance notes (double-click or **Add Note**), and save with `Ctrl+S`.
+- **Light & Dark Theme Switcher**: Toggle cleanly between dark and light palettes from the header bar.
+- **Built-In Calendar Date Picker**: Custom calendar popup alongside `YYYY-MM-DD` inputs.
+- **CSV, JSON & Native PDF 1.4 Exports**: Export filtered reports to UTF-8 CSV (with notes), structured JSON with analytics metadata, or paginated multi-page PDF reports.
+- **Headless CLI Mode**: Query stats, create SQLite backups, and export CSV/JSON/PDF reports directly from the terminal.
 
 ---
 
@@ -37,10 +38,17 @@ python main.py
 
 On first launch, `attendance_system.db` initializes automatically and imports the sample roster from `student.txt` (116 students).
 
-Optional CLI flags:
+### Headless CLI Options
 
 ```bash
-python main.py --db ./custom.db --students ./student.txt
+# Print live analytics summary
+python main.py --stats
+
+# Filter and export reports without opening the GUI
+python main.py --subject Mathematics --from-date 2026-12-01 --to-date 2026-12-31 --export-csv report.csv --export-pdf report.pdf --export-json report.json
+
+# Create a SQLite snapshot backup
+python main.py --backup ./backups/attendance_backup.db
 ```
 
 ---
@@ -48,7 +56,7 @@ python main.py --db ./custom.db --students ./student.txt
 ## 🧪 Running Tests
 
 ```bash
-python -m pytest
+python -m pytest -v
 ```
 
 ---
@@ -57,19 +65,22 @@ python -m pytest
 
 ```text
 Attendance-Tracker/
+├── .github/workflows/ci.yml                   # GitHub Actions pytest matrix
 ├── main.py                                    # CLI / GUI entrypoint
 ├── pyproject.toml                             # Project metadata & pytest configuration
 ├── student.txt                                # Sample 116-student roster
 ├── attendance_tracker/
 │   ├── __init__.py
+│   ├── cli.py                                 # Headless CLI runner & argument parser
 │   ├── models.py                              # Dataclasses & status definitions
-│   ├── database.py                            # SQLite schema, CRUD, upsert & analytics
-│   ├── exporter.py                            # CSV & zero-dependency PDF 1.4 exporters
-│   └── ui.py                                  # Dark-themed Tkinter desktop interface
+│   ├── database.py                            # SQLite schema, CRUD, notes, subjects, backups & analytics
+│   ├── exporter.py                            # CSV, JSON & zero-dependency PDF 1.4 exporters
+│   └── ui.py                                  # Dark/Light Tkinter desktop interface
 ├── tests/
-│   ├── test_database.py                       # Database, upsert & analytics tests
-│   ├── test_exporter.py                       # CSV & multipage PDF export tests
-│   └── test_ui_smoke.py                       # Tkinter UI integration smoke test
+│   ├── test_cli.py                            # Headless CLI tests
+│   ├── test_database.py                       # Database, upsert, notes & analytics tests
+│   ├── test_exporter.py                       # CSV, JSON & multipage PDF export tests
+│   └── test_ui_smoke.py                       # Tkinter UI integration smoke tests
 ├── Automated Attendance Management System.ipynb
 └── LICENSE
 ```
