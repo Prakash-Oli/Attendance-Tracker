@@ -667,6 +667,21 @@ class AttendanceTrackerApp:
             bg=COLORS["surface"], fg=COLORS["text"], insertbackground=COLORS["text"], relief="flat", bd=4
         ).pack(side="left")
 
+        self.at_risk_only_var = tk.BooleanVar(value=False)
+        tk.Checkbutton(
+            top,
+            text="At-Risk Only (<75%)",
+            variable=self.at_risk_only_var,
+            command=self.refresh_students_list,
+            bg=COLORS["card"],
+            fg=COLORS["late"],
+            selectcolor=COLORS["surface"],
+            activebackground=COLORS["card"],
+            activeforeground=COLORS["late"],
+            font=("Segoe UI", 9, "bold"),
+            cursor="hand2",
+        ).pack(side="left", padx=(14, 0))
+
         for label, color, cmd in [
             ("Import File", COLORS["purple"], self.import_students_dialog),
             ("Delete Selected", COLORS["absent"], self.delete_selected_student),
@@ -696,6 +711,7 @@ class AttendanceTrackerApp:
 
         scroll = ttk.Scrollbar(table_wrap, orient="vertical", command=self.students_tree.yview)
         self.students_tree.configure(yscrollcommand=scroll.set)
+        self.students_tree.tag_configure("AT_RISK", foreground=COLORS["absent"])
         self.students_tree.pack(side="left", fill="both", expand=True)
         scroll.pack(side="right", fill="y")
         self.students_tree.bind("<Double-1>", lambda _e: self.edit_selected_student_dialog())
@@ -704,6 +720,7 @@ class AttendanceTrackerApp:
 
     def refresh_students_list(self) -> None:
         search = self.stud_search_var.get().strip().lower()
+        at_risk_only = bool(self.at_risk_only_var.get()) if hasattr(self, "at_risk_only_var") else False
         analytics = self.db.get_analytics()
 
         for item in self.students_tree.get_children():
@@ -712,9 +729,13 @@ class AttendanceTrackerApp:
         for stat in analytics.student_stats:
             if search and search not in stat.name.lower() and search not in str(stat.roll_no):
                 continue
+            is_at_risk = stat.total > 0 and stat.attendance_rate < 75.0
+            if at_risk_only and not is_at_risk:
+                continue
             rate_str = f"{stat.attendance_rate:.1f}%" if stat.total > 0 else "—"
+            tags = ("AT_RISK",) if is_at_risk else ()
             self.students_tree.insert(
-                "", "end", values=(stat.roll_no, stat.name, stat.present, stat.absent, stat.late, rate_str)
+                "", "end", values=(stat.roll_no, stat.name, stat.present, stat.absent, stat.late, rate_str), tags=tags
             )
 
     def add_student_dialog(self) -> None:
