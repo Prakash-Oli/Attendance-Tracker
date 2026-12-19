@@ -9,24 +9,43 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from .database import AttendanceDatabase
-from .exporter import export_attendance_csv, export_attendance_pdf
+from .exporter import export_attendance_csv, export_attendance_json, export_attendance_pdf
 from .models import AttendanceStatus, DEFAULT_SUBJECTS
 
-COLORS = {
-    "bg": "#0b1120",
-    "surface": "#111827",
-    "card": "#1e293b",
-    "card_alt": "#263349",
-    "border": "#334155",
-    "text": "#f8fafc",
-    "muted": "#94a3b8",
-    "accent": "#3b82f6",
-    "accent_hover": "#2563eb",
-    "present": "#10b981",
-    "absent": "#ef4444",
-    "late": "#f59e0b",
-    "purple": "#8b5cf6",
+THEMES = {
+    "dark": {
+        "bg": "#0b1120",
+        "surface": "#111827",
+        "card": "#1e293b",
+        "card_alt": "#263349",
+        "border": "#334155",
+        "text": "#f8fafc",
+        "muted": "#94a3b8",
+        "accent": "#3b82f6",
+        "accent_hover": "#2563eb",
+        "present": "#10b981",
+        "absent": "#ef4444",
+        "late": "#f59e0b",
+        "purple": "#8b5cf6",
+    },
+    "light": {
+        "bg": "#f1f5f9",
+        "surface": "#ffffff",
+        "card": "#e2e8f0",
+        "card_alt": "#cbd5e1",
+        "border": "#94a3b8",
+        "text": "#0f172a",
+        "muted": "#475569",
+        "accent": "#2563eb",
+        "accent_hover": "#1d4ed8",
+        "present": "#059669",
+        "absent": "#dc2626",
+        "late": "#d97706",
+        "purple": "#7c3aed",
+    },
 }
+
+COLORS = dict(THEMES["dark"])
 
 
 class DatePickerField(tk.Frame):
@@ -187,6 +206,9 @@ class AttendanceTrackerApp:
 
         self.selected_rolls: set[int] = set()
         self.pending_statuses: dict[int, str] = {}
+        self.pending_notes: dict[int, str] = {}
+        self.theme_name = "dark"
+        self.active_tab = "attendance"
         self.status_var = tk.StringVar(value="Ready")
 
         self._configure_styles()
@@ -194,6 +216,20 @@ class AttendanceTrackerApp:
         self.load_attendance_roster()
         self.refresh_analytics_cards()
         self.refresh_students_list()
+
+    def toggle_theme(self) -> str:
+        """Switch between dark and light color palettes and refresh styles."""
+        self.theme_name = "light" if self.theme_name == "dark" else "dark"
+        COLORS.update(THEMES[self.theme_name])
+        self.root.configure(bg=COLORS["bg"])
+        self._configure_styles()
+        self.theme_btn.configure(
+            text="Dark Mode" if self.theme_name == "light" else "Light Mode",
+            bg=COLORS["card"],
+            fg=COLORS["text"],
+        )
+        self.status_var.set(f"Switched to {self.theme_name} theme")
+        return self.theme_name
 
     def _configure_styles(self) -> None:
         style = ttk.Style()
@@ -260,6 +296,20 @@ class AttendanceTrackerApp:
             btn.pack(side="left", padx=4)
             self.nav_buttons[key] = btn
 
+        self.theme_btn = tk.Button(
+            nav,
+            text="Light Mode",
+            command=self.toggle_theme,
+            bg=COLORS["card"],
+            fg=COLORS["text"],
+            font=("Segoe UI", 9, "bold"),
+            relief="flat",
+            padx=10,
+            pady=7,
+            cursor="hand2",
+        )
+        self.theme_btn.pack(side="left", padx=(10, 0))
+
         # Analytics KPI Strip
         kpi_strip = tk.Frame(self.root, bg=COLORS["bg"])
         kpi_strip.pack(fill="x", padx=20, pady=(14, 10))
@@ -310,6 +360,7 @@ class AttendanceTrackerApp:
         self.switch_tab("attendance")
 
     def switch_tab(self, name: str) -> None:
+        self.active_tab = name
         for key, frame in self.tabs.items():
             frame.pack_forget()
             self.nav_buttons[key].configure(bg=COLORS["accent"] if key == name else COLORS["card"])
