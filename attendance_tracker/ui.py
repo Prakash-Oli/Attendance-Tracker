@@ -219,16 +219,27 @@ class AttendanceTrackerApp:
         self.refresh_students_list()
 
     def toggle_theme(self) -> str:
-        """Switch between dark and light color palettes and refresh styles."""
+        """Switch between dark and light color palettes and rebuild widgets cleanly."""
+        saved_tab = self.active_tab
+        saved_subject = self.subject_var.get() if hasattr(self, "subject_var") else None
+        saved_date = self.att_date_picker.get_date_str() if hasattr(self, "att_date_picker") else None
+
         self.theme_name = "light" if self.theme_name == "dark" else "dark"
         COLORS.update(THEMES[self.theme_name])
         self.root.configure(bg=COLORS["bg"])
+        for child in self.root.winfo_children():
+            child.destroy()
+
         self._configure_styles()
-        self.theme_btn.configure(
-            text="Dark Mode" if self.theme_name == "light" else "Light Mode",
-            bg=COLORS["card"],
-            fg=COLORS["text"],
-        )
+        self._build_layout()
+        if saved_subject:
+            self.subject_var.set(saved_subject)
+        if saved_date:
+            self.att_date_picker.var.set(saved_date)
+        self.load_attendance_roster()
+        self.refresh_analytics_cards()
+        self.refresh_students_list()
+        self.switch_tab(saved_tab)
         self.status_var.set(f"Switched to {self.theme_name} theme")
         return self.theme_name
 
@@ -252,7 +263,21 @@ class AttendanceTrackerApp:
             font=("Segoe UI", 10, "bold"),
         )
         style.map("Treeview", background=[("selected", COLORS["accent"])], foreground=[("selected", "white")])
-        style.configure("TCombobox", fieldbackground=COLORS["surface"], background=COLORS["card"], foreground=COLORS["text"])
+        style.configure(
+            "TCombobox",
+            fieldbackground=COLORS["surface"],
+            background=COLORS["card"],
+            foreground=COLORS["text"],
+            arrowcolor=COLORS["text"],
+        )
+        style.map(
+            "TCombobox",
+            fieldbackground=[("readonly", COLORS["surface"])],
+            foreground=[("readonly", COLORS["text"])],
+            background=[("readonly", COLORS["card"])],
+            selectbackground=[("readonly", COLORS["surface"])],
+            selectforeground=[("readonly", COLORS["text"])],
+        )
 
     def _build_layout(self) -> None:
         # Top Header
@@ -299,7 +324,7 @@ class AttendanceTrackerApp:
 
         self.theme_btn = tk.Button(
             nav,
-            text="Light Mode",
+            text="Dark Mode" if self.theme_name == "light" else "Light Mode",
             command=self.toggle_theme,
             bg=COLORS["card"],
             fg=COLORS["text"],
@@ -882,47 +907,54 @@ class AttendanceTrackerApp:
         bar = tk.Frame(frame, bg=COLORS["card"], padx=14, pady=10)
         bar.pack(fill="x", pady=(0, 10))
 
-        tk.Label(bar, text="From", font=("Segoe UI", 9, "bold"), fg=COLORS["muted"], bg=COLORS["card"]).pack(side="left", padx=(0, 5))
-        self.rep_from_picker = DatePickerField(bar, initial_date=date.today().replace(day=1))
+        row1 = tk.Frame(bar, bg=COLORS["card"])
+        row1.pack(fill="x")
+
+        tk.Label(row1, text="From", font=("Segoe UI", 9, "bold"), fg=COLORS["muted"], bg=COLORS["card"]).pack(side="left", padx=(0, 5))
+        self.rep_from_picker = DatePickerField(row1, initial_date=date.today().replace(day=1))
         self.rep_from_picker.pack(side="left", padx=(0, 12))
 
-        tk.Label(bar, text="To", font=("Segoe UI", 9, "bold"), fg=COLORS["muted"], bg=COLORS["card"]).pack(side="left", padx=(0, 5))
-        self.rep_to_picker = DatePickerField(bar)
+        tk.Label(row1, text="To", font=("Segoe UI", 9, "bold"), fg=COLORS["muted"], bg=COLORS["card"]).pack(side="left", padx=(0, 5))
+        self.rep_to_picker = DatePickerField(row1)
         self.rep_to_picker.pack(side="left", padx=(0, 12))
 
-        tk.Label(bar, text="Subject", font=("Segoe UI", 9, "bold"), fg=COLORS["muted"], bg=COLORS["card"]).pack(side="left", padx=(0, 5))
+        tk.Label(row1, text="Subject", font=("Segoe UI", 9, "bold"), fg=COLORS["muted"], bg=COLORS["card"]).pack(side="left", padx=(0, 5))
         self.rep_subject_var = tk.StringVar(value="All Subjects")
         self.rep_subject_combo = ttk.Combobox(
-            bar, textvariable=self.rep_subject_var, values=["All Subjects", *(self.db.list_subjects() or DEFAULT_SUBJECTS)], width=15, state="readonly"
+            row1, textvariable=self.rep_subject_var, values=["All Subjects", *(self.db.list_subjects() or DEFAULT_SUBJECTS)], width=16, state="readonly"
         )
         self.rep_subject_combo.pack(side="left", padx=(0, 12))
 
-        tk.Label(bar, text="Student", font=("Segoe UI", 9, "bold"), fg=COLORS["muted"], bg=COLORS["card"]).pack(side="left", padx=(0, 5))
+        tk.Label(row1, text="Student", font=("Segoe UI", 9, "bold"), fg=COLORS["muted"], bg=COLORS["card"]).pack(side="left", padx=(0, 5))
         self.rep_student_var = tk.StringVar(value="All Students")
-        self.rep_student_combo = ttk.Combobox(bar, textvariable=self.rep_student_var, width=16, state="readonly")
-        self.rep_student_combo.pack(side="left", padx=(0, 10))
+        self.rep_student_combo = ttk.Combobox(row1, textvariable=self.rep_student_var, width=20, state="readonly")
+        self.rep_student_combo.pack(side="left", padx=(0, 12))
 
-        tk.Label(bar, text="Status", font=("Segoe UI", 9, "bold"), fg=COLORS["muted"], bg=COLORS["card"]).pack(side="left", padx=(0, 5))
+        tk.Label(row1, text="Status", font=("Segoe UI", 9, "bold"), fg=COLORS["muted"], bg=COLORS["card"]).pack(side="left", padx=(0, 5))
         self.rep_status_var = tk.StringVar(value="ALL")
         ttk.Combobox(
-            bar, textvariable=self.rep_status_var, values=["ALL", "PRESENT", "ABSENT", "LATE"], width=10, state="readonly"
+            row1, textvariable=self.rep_status_var, values=["ALL", "PRESENT", "ABSENT", "LATE"], width=10, state="readonly"
         ).pack(side="left", padx=(0, 10))
 
+        row2 = tk.Frame(bar, bg=COLORS["card"])
+        row2.pack(fill="x", pady=(8, 0))
+
         tk.Button(
-            bar, text="Export JSON", command=self.export_json_dialog,
-            bg=COLORS["card_alt"], fg="white", font=("Segoe UI", 9, "bold"), relief="flat", padx=10, pady=6, cursor="hand2"
+            row2, text="Run Report", command=self.generate_report,
+            bg=COLORS["accent"], fg="white", font=("Segoe UI", 9, "bold"), relief="flat", padx=14, pady=6, cursor="hand2"
+        ).pack(side="left")
+
+        tk.Button(
+            row2, text="Export JSON", command=self.export_json_dialog,
+            bg=COLORS["card_alt"], fg="white", font=("Segoe UI", 9, "bold"), relief="flat", padx=12, pady=6, cursor="hand2"
         ).pack(side="right", padx=(6, 0))
         tk.Button(
-            bar, text="Export PDF", command=self.export_pdf_dialog,
-            bg=COLORS["purple"], fg="white", font=("Segoe UI", 9, "bold"), relief="flat", padx=10, pady=6, cursor="hand2"
+            row2, text="Export PDF", command=self.export_pdf_dialog,
+            bg=COLORS["purple"], fg="white", font=("Segoe UI", 9, "bold"), relief="flat", padx=12, pady=6, cursor="hand2"
         ).pack(side="right", padx=(6, 0))
         tk.Button(
-            bar, text="Export CSV", command=self.export_csv_dialog,
-            bg=COLORS["present"], fg="white", font=("Segoe UI", 9, "bold"), relief="flat", padx=10, pady=6, cursor="hand2"
-        ).pack(side="right", padx=(6, 0))
-        tk.Button(
-            bar, text="Run Report", command=self.generate_report,
-            bg=COLORS["accent"], fg="white", font=("Segoe UI", 9, "bold"), relief="flat", padx=10, pady=6, cursor="hand2"
+            row2, text="Export CSV", command=self.export_csv_dialog,
+            bg=COLORS["present"], fg="white", font=("Segoe UI", 9, "bold"), relief="flat", padx=12, pady=6, cursor="hand2"
         ).pack(side="right")
 
         table_wrap = tk.Frame(frame, bg=COLORS["card"], padx=6, pady=6)

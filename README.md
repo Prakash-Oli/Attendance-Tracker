@@ -13,6 +13,15 @@
 
 ---
 
+## 📸 Screenshots & Demo
+
+![Attendance Tracker Dashboard](demo/attendance-dashboard.png)
+
+- **Demo Video**: [Watch walkthrough (`demo/demo-video.mp4`)](demo/demo-video.mp4)
+- **More Views**: [Students & At-Risk Analytics](demo/students-analytics.png) • [Reports & Exports](demo/reports-view.png) • [Light Mode](demo/light-mode.png)
+
+---
+
 ## ✨ Key Features
 
 - **Zero-Dependency Runtime**: Runs directly on Python's standard library (`tkinter`, `sqlite3`, `csv`, `json`, `calendar`) — no `pip install` required.
@@ -66,6 +75,12 @@ python -m pytest -v
 ```text
 Attendance-Tracker/
 ├── .github/workflows/ci.yml                   # GitHub Actions pytest matrix
+├── demo/                                      # App screenshots & walkthrough video
+│   ├── attendance-dashboard.png
+│   ├── students-analytics.png
+│   ├── reports-view.png
+│   ├── light-mode.png
+│   └── demo-video.mp4
 ├── main.py                                    # CLI / GUI entrypoint
 ├── pyproject.toml                             # Project metadata & pytest configuration
 ├── student.txt                                # Sample 116-student roster
