@@ -1,5 +1,7 @@
 """Attendance Tracker package."""
 
+__version__ = "2.1.0"
+
 from .database import AttendanceDatabase
 from .models import (
     AnalyticsSummary,
@@ -12,6 +14,7 @@ from .models import (
 )
 
 __all__ = [
+    "__version__",
     "AnalyticsSummary",
     "AttendanceDatabase",
     "AttendanceRecord",
