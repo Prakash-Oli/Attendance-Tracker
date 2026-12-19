@@ -379,11 +379,25 @@ class AttendanceTrackerApp:
         controls = tk.Frame(frame, bg=COLORS["card"], padx=14, pady=10)
         controls.pack(fill="x", pady=(0, 10))
 
+        subjects = self.db.list_subjects() or list(DEFAULT_SUBJECTS)
         tk.Label(controls, text="Subject", font=("Segoe UI", 9, "bold"), fg=COLORS["muted"], bg=COLORS["card"]).pack(side="left", padx=(0, 6))
-        self.subject_var = tk.StringVar(value=DEFAULT_SUBJECTS[0])
-        subj_box = ttk.Combobox(controls, textvariable=self.subject_var, values=list(DEFAULT_SUBJECTS), width=18, state="readonly")
-        subj_box.pack(side="left", padx=(0, 14))
-        subj_box.bind("<<ComboboxSelected>>", lambda _e: self.load_attendance_roster())
+        self.subject_var = tk.StringVar(value=subjects[0])
+        self.subj_box = ttk.Combobox(controls, textvariable=self.subject_var, values=subjects, width=18, state="readonly")
+        self.subj_box.pack(side="left", padx=(0, 6))
+        self.subj_box.bind("<<ComboboxSelected>>", lambda _e: self.load_attendance_roster())
+
+        tk.Button(
+            controls,
+            text="+",
+            command=self.add_subject_dialog,
+            bg=COLORS["card_alt"],
+            fg="white",
+            font=("Segoe UI", 9, "bold"),
+            relief="flat",
+            padx=7,
+            pady=2,
+            cursor="hand2",
+        ).pack(side="left", padx=(0, 14))
 
         tk.Label(controls, text="Date", font=("Segoe UI", 9, "bold"), fg=COLORS["muted"], bg=COLORS["card"]).pack(side="left", padx=(0, 6))
         self.att_date_picker = DatePickerField(controls)
@@ -458,6 +472,43 @@ class AttendanceTrackerApp:
             ).pack(side="left", padx=(0, 8))
 
         return frame
+
+    def refresh_subjects(self, select_subject: str | None = None) -> None:
+        subjects = self.db.list_subjects() or list(DEFAULT_SUBJECTS)
+        self.subj_box["values"] = subjects
+        if hasattr(self, "rep_subject_combo"):
+            self.rep_subject_combo["values"] = ["All Subjects", *subjects]
+        if select_subject and select_subject in subjects:
+            self.subject_var.set(select_subject)
+
+    def add_subject_dialog(self) -> None:
+        dlg = tk.Toplevel(self.root)
+        dlg.title("Add Subject")
+        dlg.geometry("340x160")
+        dlg.configure(bg=COLORS["surface"])
+        dlg.transient(self.root)
+        dlg.grab_set()
+
+        name_var = tk.StringVar()
+        tk.Label(dlg, text="Subject Name", fg=COLORS["muted"], bg=COLORS["surface"], font=("Segoe UI", 9, "bold")).pack(pady=(16, 4))
+        entry = tk.Entry(dlg, textvariable=name_var, bg=COLORS["card"], fg=COLORS["text"], relief="flat", bd=5, width=28)
+        entry.pack()
+        entry.focus_set()
+
+        def submit() -> None:
+            try:
+                added = self.db.add_subject(name_var.get())
+                dlg.destroy()
+                self.refresh_subjects(select_subject=added)
+                self.load_attendance_roster()
+                self.status_var.set(f"Added subject: {added}")
+            except Exception as exc:
+                messagebox.showerror("Error", str(exc), parent=dlg)
+
+        tk.Button(
+            dlg, text="Save Subject", command=submit, bg=COLORS["present"], fg="white",
+            font=("Segoe UI", 10, "bold"), relief="flat", padx=16, pady=6, cursor="hand2"
+        ).pack(pady=16)
 
     def load_attendance_roster(self) -> None:
         date_str = self.att_date_picker.get_date_str()
@@ -690,9 +741,10 @@ class AttendanceTrackerApp:
 
         tk.Label(bar, text="Subject", font=("Segoe UI", 9, "bold"), fg=COLORS["muted"], bg=COLORS["card"]).pack(side="left", padx=(0, 5))
         self.rep_subject_var = tk.StringVar(value="All Subjects")
-        ttk.Combobox(
-            bar, textvariable=self.rep_subject_var, values=["All Subjects", *DEFAULT_SUBJECTS], width=15, state="readonly"
-        ).pack(side="left", padx=(0, 12))
+        self.rep_subject_combo = ttk.Combobox(
+            bar, textvariable=self.rep_subject_var, values=["All Subjects", *(self.db.list_subjects() or DEFAULT_SUBJECTS)], width=15, state="readonly"
+        )
+        self.rep_subject_combo.pack(side="left", padx=(0, 12))
 
         tk.Label(bar, text="Student", font=("Segoe UI", 9, "bold"), fg=COLORS["muted"], bg=COLORS["card"]).pack(side="left", padx=(0, 5))
         self.rep_student_var = tk.StringVar(value="All Students")
