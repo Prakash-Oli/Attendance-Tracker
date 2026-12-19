@@ -864,33 +864,44 @@ class AttendanceTrackerApp:
 
         tk.Label(bar, text="Student", font=("Segoe UI", 9, "bold"), fg=COLORS["muted"], bg=COLORS["card"]).pack(side="left", padx=(0, 5))
         self.rep_student_var = tk.StringVar(value="All Students")
-        self.rep_student_combo = ttk.Combobox(bar, textvariable=self.rep_student_var, width=18, state="readonly")
-        self.rep_student_combo.pack(side="left", padx=(0, 12))
+        self.rep_student_combo = ttk.Combobox(bar, textvariable=self.rep_student_var, width=16, state="readonly")
+        self.rep_student_combo.pack(side="left", padx=(0, 10))
+
+        tk.Label(bar, text="Status", font=("Segoe UI", 9, "bold"), fg=COLORS["muted"], bg=COLORS["card"]).pack(side="left", padx=(0, 5))
+        self.rep_status_var = tk.StringVar(value="ALL")
+        ttk.Combobox(
+            bar, textvariable=self.rep_status_var, values=["ALL", "PRESENT", "ABSENT", "LATE"], width=10, state="readonly"
+        ).pack(side="left", padx=(0, 10))
 
         tk.Button(
+            bar, text="Export JSON", command=self.export_json_dialog,
+            bg=COLORS["card_alt"], fg="white", font=("Segoe UI", 9, "bold"), relief="flat", padx=10, pady=6, cursor="hand2"
+        ).pack(side="right", padx=(6, 0))
+        tk.Button(
             bar, text="Export PDF", command=self.export_pdf_dialog,
-            bg=COLORS["purple"], fg="white", font=("Segoe UI", 9, "bold"), relief="flat", padx=12, pady=6, cursor="hand2"
+            bg=COLORS["purple"], fg="white", font=("Segoe UI", 9, "bold"), relief="flat", padx=10, pady=6, cursor="hand2"
         ).pack(side="right", padx=(6, 0))
         tk.Button(
             bar, text="Export CSV", command=self.export_csv_dialog,
-            bg=COLORS["present"], fg="white", font=("Segoe UI", 9, "bold"), relief="flat", padx=12, pady=6, cursor="hand2"
+            bg=COLORS["present"], fg="white", font=("Segoe UI", 9, "bold"), relief="flat", padx=10, pady=6, cursor="hand2"
         ).pack(side="right", padx=(6, 0))
         tk.Button(
             bar, text="Run Report", command=self.generate_report,
-            bg=COLORS["accent"], fg="white", font=("Segoe UI", 9, "bold"), relief="flat", padx=12, pady=6, cursor="hand2"
+            bg=COLORS["accent"], fg="white", font=("Segoe UI", 9, "bold"), relief="flat", padx=10, pady=6, cursor="hand2"
         ).pack(side="right")
 
         table_wrap = tk.Frame(frame, bg=COLORS["card"], padx=6, pady=6)
         table_wrap.pack(fill="both", expand=True)
 
-        cols = ("date", "subject", "roll", "name", "status")
+        cols = ("date", "subject", "roll", "name", "status", "notes")
         self.reports_tree = ttk.Treeview(table_wrap, columns=cols, show="headings")
         for col_id, heading, width, anchor in [
-            ("date", "Date", 120, "center"),
-            ("subject", "Subject", 180, "w"),
-            ("roll", "Roll No", 90, "center"),
-            ("name", "Student Name", 360, "w"),
-            ("status", "Status", 120, "center"),
+            ("date", "Date", 110, "center"),
+            ("subject", "Subject", 160, "w"),
+            ("roll", "Roll No", 80, "center"),
+            ("name", "Student Name", 280, "w"),
+            ("status", "Status", 110, "center"),
+            ("notes", "Notes", 200, "w"),
         ]:
             self.reports_tree.heading(col_id, text=heading)
             self.reports_tree.column(col_id, width=width, anchor=anchor)
@@ -914,6 +925,7 @@ class AttendanceTrackerApp:
             "to_date": self.rep_to_picker.get_date_str(),
             "subject": self.rep_subject_var.get(),
             "roll_no": roll_no,
+            "status": self.rep_status_var.get() if hasattr(self, "rep_status_var") else "ALL",
         }
 
     def generate_report(self) -> None:
@@ -924,9 +936,23 @@ class AttendanceTrackerApp:
             self.reports_tree.delete(item)
 
         for rec in records:
-            self.reports_tree.insert("", "end", values=(rec.date, rec.subject, rec.roll_no, rec.student_name, rec.status))
+            self.reports_tree.insert("", "end", values=(rec.date, rec.subject, rec.roll_no, rec.student_name, rec.status, rec.notes))
 
         self.status_var.set(f"Report generated: {len(records)} matching record(s)")
+
+    def export_json_dialog(self) -> None:
+        filename = filedialog.asksaveasfilename(defaultextension=".json", filetypes=[("JSON File", "*.json")])
+        if not filename:
+            return
+        filters = self._current_report_filters()
+        records = self.db.query_records(**filters)
+        analytics = self.db.get_analytics(
+            from_date=str(filters["from_date"]),
+            to_date=str(filters["to_date"]),
+            subject=str(filters["subject"]),
+        )
+        count = export_attendance_json(filename, records, analytics=analytics)
+        messagebox.showinfo("JSON Exported", f"Exported {count} attendance record(s) to:\n{filename}")
 
     def export_csv_dialog(self) -> None:
         filename = filedialog.asksaveasfilename(defaultextension=".csv", filetypes=[("CSV File", "*.csv")])
