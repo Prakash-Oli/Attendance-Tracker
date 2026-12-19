@@ -670,6 +670,7 @@ class AttendanceTrackerApp:
         for label, color, cmd in [
             ("Import File", COLORS["purple"], self.import_students_dialog),
             ("Delete Selected", COLORS["absent"], self.delete_selected_student),
+            ("Edit Selected", COLORS["accent"], self.edit_selected_student_dialog),
             ("Add Student", COLORS["present"], self.add_student_dialog),
         ]:
             tk.Button(
@@ -697,6 +698,7 @@ class AttendanceTrackerApp:
         self.students_tree.configure(yscrollcommand=scroll.set)
         self.students_tree.pack(side="left", fill="both", expand=True)
         scroll.pack(side="right", fill="y")
+        self.students_tree.bind("<Double-1>", lambda _e: self.edit_selected_student_dialog())
 
         return frame
 
@@ -752,6 +754,42 @@ class AttendanceTrackerApp:
             dlg, text="Save Student", command=submit, bg=COLORS["present"], fg="white",
             font=("Segoe UI", 10, "bold"), relief="flat", padx=16, pady=6, cursor="hand2"
         ).pack(pady=18)
+
+    def edit_selected_student_dialog(self) -> None:
+        sel = self.students_tree.selection()
+        if not sel:
+            messagebox.showwarning("No Selection", "Select a student row to edit.")
+            return
+        vals = self.students_tree.item(sel[0], "values")
+        roll_no, current_name = int(vals[0]), str(vals[1])
+
+        dlg = tk.Toplevel(self.root)
+        dlg.title(f"Edit Student — Roll {roll_no}")
+        dlg.geometry("360x170")
+        dlg.configure(bg=COLORS["surface"])
+        dlg.transient(self.root)
+        dlg.grab_set()
+
+        name_var = tk.StringVar(value=current_name)
+        tk.Label(dlg, text=f"Update Name (Roll {roll_no})", fg=COLORS["muted"], bg=COLORS["surface"], font=("Segoe UI", 9, "bold")).pack(pady=(16, 4))
+        entry = tk.Entry(dlg, textvariable=name_var, bg=COLORS["card"], fg=COLORS["text"], relief="flat", bd=5, width=30)
+        entry.pack()
+        entry.focus_set()
+
+        def submit() -> None:
+            try:
+                updated = self.db.update_student(roll_no, name_var.get())
+                dlg.destroy()
+                self.refresh_students_list()
+                self.load_attendance_roster()
+                self.status_var.set(f"Updated student Roll {roll_no} to {updated.name}")
+            except Exception as exc:
+                messagebox.showerror("Error", str(exc), parent=dlg)
+
+        tk.Button(
+            dlg, text="Update Name", command=submit, bg=COLORS["accent"], fg="white",
+            font=("Segoe UI", 10, "bold"), relief="flat", padx=16, pady=6, cursor="hand2"
+        ).pack(pady=16)
 
     def delete_selected_student(self) -> None:
         sel = self.students_tree.selection()
